@@ -43,4 +43,3 @@
     state: enabled
     immediate: true
   loop: "{{ podman_quadlet_firewall_port_forwards_v6 | default([]) }}"
-
