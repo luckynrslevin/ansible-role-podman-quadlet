@@ -13,7 +13,7 @@
 
 - name: Find container quadlet files
   ansible.builtin.find:
-    paths: "{{ podman_quadlet_systemd_dir }}"
+    paths: "{{ podman_quadlet_systemd_dir }}/{{ podman_quadlet_app_name }}"
     patterns: "*.container"
   register: _pre_pull_container_files
 
@@ -22,7 +22,7 @@
     cmd: |
       set -o pipefail
       grep -h '^Image=' {{ _pre_pull_container_files.files | map(attribute='path') | join(' ') }} \
-        | sed 's/^Image=//' | sort -u
+        | sed -e 's/^Image=//' -e '/\.image$/d' -e '/\.build$/d' | sort -u
   args:
     executable: /bin/bash
   register: _pre_pull_images

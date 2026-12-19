@@ -3,7 +3,8 @@
 # Extracts Image= lines from deployed .container quadlet files and
 # pulls each unique image before the systemd restart. This prevents
 # TimeoutStartSec from expiring on first deploy when images aren't
-# cached locally.
+# cached locally. References to .image and .build quadlet units are not
+# pullable names and are left to systemd.
 #
 # Pull policy (podman_quadlet_pull_policy, default "newer") avoids
 # re-downloading image blobs when the local copy is already up to date
@@ -16,7 +17,7 @@
 
 - name: Find container quadlet files
   ansible.builtin.find:
-    paths: "{{ podman_quadlet_systemd_dir }}"
+    paths: "{{ podman_quadlet_systemd_dir }}/{{ podman_quadlet_app_name }}"
     patterns: "*.container"
   register: _pre_pull_container_files
 
@@ -25,7 +26,7 @@
     cmd: |
       set -o pipefail
       grep -h '^Image=' {{ _pre_pull_container_files.files | map(attribute='path') | join(' ') }} \
-        | sed 's/^Image=//' | sort -u
+        | sed -e 's/^Image=//' -e '/\.image$/d' -e '/\.build$/d' | sort -u
   args:
     executable: /bin/bash
   register: _pre_pull_images
@@ -52,6 +53,9 @@
     exit 1
   args:
     executable: /bin/bash
+    # podman fails if the rootless user cannot enter the working directory,
+    # e.g. a playbook directory in another user's home.
+    chdir: /
   register: _pre_pull_result
   loop: "{{ _pre_pull_images.stdout_lines | default([]) }}"
   loop_control:
