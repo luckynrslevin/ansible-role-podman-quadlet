@@ -54,7 +54,7 @@ Available variables are listed below, see `defaults/main.yml` and examples below
 
 ### Config patching
 
-Some containers create their own config files on first start. Instead of replacing these files entirely, you can patch specific values using `podman_quadlet_volumes_config_patches`. This is applied after the container has started once (creating the default config) and been stopped.
+Some containers create their own config files on first start. Instead of replacing these files entirely, you can patch specific values using `podman_quadlet_volumes_config_patches`. This is applied after the container has started once (creating the default config) and been stopped. The start/stop cycle only runs when `podman_quadlet_volumes_files_to_stage` or `podman_quadlet_volumes_config_patches` is set; otherwise the container is started once.
 
 Supported formats: `yaml`, `json`, `ini`, `xml`, `keyvalue`.
 
