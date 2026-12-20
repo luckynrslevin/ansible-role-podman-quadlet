@@ -7,11 +7,23 @@
   ansible.builtin.import_tasks: rootful-pre-pull-images.yml
   when: podman_quadlet_pre_pull_images | bool
 
+# The start/stop cycle is only needed to put files into the volumes. A
+# container that initialises itself on first start (e.g. Nextcloud's
+# installer) would be killed halfway through by the stop, so the cycle is
+# skipped when there is nothing to stage or patch.
+- name: Check whether files go into the volumes
+  ansible.builtin.set_fact:
+    _podman_quadlet_stage_volumes: >-
+      {{ (podman_quadlet_volumes_files_to_stage | default([]) | length > 0)
+          or (podman_quadlet_volumes_config_patches | default([]) | length > 0) }}
+
 - name: Initial start of the rootful container to create the volumes
   ansible.builtin.import_tasks: rootful-systemd-restart.yml
+  when: _podman_quadlet_stage_volumes | bool
 
 - name: Stop the rootful container, to be able to deploy files to the volumes
   ansible.builtin.import_tasks: rootful-systemd-stop.yml
+  when: _podman_quadlet_stage_volumes | bool
 
 - name: Deploy files into all Podman quadlet volumes
   ansible.builtin.include_tasks: rootful-deploy-volume-files.yml
